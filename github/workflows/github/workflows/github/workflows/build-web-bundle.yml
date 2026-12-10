@@ -1,0 +1,28 @@
+name: 3. Web App Bundle
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Bundle Web Files
+        run: |
+          mkdir -p dist
+          [ -f "index.html" ] && cp index.html dist/index.html
+          [ -f "icon.png" ] && cp icon.png dist/icon.png
+          [ ! -f "dist/index.html" ] && echo "<h1>AI Friend</h1>" > dist/index.html
+          tar -czf ai-friend-web.tar.gz -C dist .
+
+      - name: Upload Web Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-friend-web-bundle
+          path: ai-friend-web.tar.gz
