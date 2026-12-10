@@ -1,4 +1,4 @@
-name: Build AI Friend APK
+name: 1. Capacitor APK Build
 
 on:
   push:
@@ -6,11 +6,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -18,16 +21,17 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Setup Java
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android Licenses
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Prepare web app and Capacitor Android project
+      - name: Prepare Web Files and Capacitor
         run: |
           mkdir -p www
           if [ -f "index.html" ] && [ ! -f "www/index.html" ]; then
@@ -37,7 +41,7 @@ jobs:
             cp icon.png www/icon.png
           fi
           if [ ! -f "www/index.html" ]; then
-            echo "<h1>AI Friend</h1><p>index.html not found in repo root.</p>" > www/index.html
+            echo "<h1>AI Friend</h1><p>Add index.html in repo root.</p>" > www/index.html
           fi
 
           if [ ! -f "package.json" ]; then
@@ -56,28 +60,24 @@ jobs:
             npx cap sync android
           fi
 
-      - name: Add Internet and Audio permissions
+      - name: Add Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
-            if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
-              sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' "$MANIFEST"
-            fi
-            if ! grep -q "android.permission.RECORD_AUDIO" "$MANIFEST"; then
-              sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <application/' "$MANIFEST"
-            fi
+            grep -q "android.permission.INTERNET" "$MANIFEST" || sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' "$MANIFEST"
+            grep -q "android.permission.RECORD_AUDIO" "$MANIFEST" || sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <application/' "$MANIFEST"
           fi
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ai-friend-apk
+          name: ai-friend-capacitor-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: ignore
