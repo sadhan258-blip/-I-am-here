@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Friend Pro</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #131c2e;
+      --user-bubble: #2563eb;
+      --bot-bubble: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --primary: #3b82f6;
+      --border: #1e293b;
+    }
+    .light-theme {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --user-bubble: #2563eb;
+      --bot-bubble: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --danger: #dc2626;
+      --primary: #2563eb;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* Top Bar */
+    header {
+      background: var(--card);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+    .brand-section { display: flex; align-items: center; gap: 8px; }
+    .app-icon { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+    .brand-info h1 { font-size: 1rem; font-weight: 700; line-height: 1.2; }
+    
+    /* Online/Offline Badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      padding: 3px 7px;
+      border-radius: 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-online { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .status-offline { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .header-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Top Utility Bar (Feature Bar) */
+    .utility-bar {
+      background: var(--card);
+      padding: 6px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .utility-bar::-webkit-scrollbar { display: none; }
+    .util-chip {
+      white-space: nowrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 16px;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .util-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Floating Panels / Drawers */
+    .drawer {
+      display: none;
+      position: absolute;
+      top: 50px;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px;
+      z-index: 9;
+      max-height: 70vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .drawer-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .drawer-close { font-size: 0.8rem; color: var(--text-muted); cursor: pointer; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+
+    /* Chat Area */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-wrap { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-wrap.user { align-self: flex-end; }
+    .msg-wrap.bot { align-self: flex-start; }
+    
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      line-height: 1.45;
+      font-size: 0.92rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .user .bubble {
+      background: var(--user-bubble);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .bot .bubble {
+      background: var(--bot-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      padding: 0 4px;
+      gap: 10px;
+    }
+    .tts-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.72rem; }
+    .tts-btn:hover { color: var(--primary); }
+
+    /* Typing Indicator */
+    .typing { display: flex; gap: 4px; padding: 10px 14px; background: var(--bot-bubble); border-radius: 16px; width: fit-content; }
+    .dot-pulse { width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%; animation: pulse 1.2s infinite; }
+    .dot-pulse:nth-child(2) { animation-delay: 0.2s; }
+    .dot-pulse:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+    /* Memory Notification Banner */
+    .memory-toast {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      padding: 6px 12px;
+      font-size: 0.72rem;
+      border-radius: 8px;
+      margin: 4px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Bottom Control & Input Bar */
+    .bottom-container {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px 12px 12px;
+    }
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-box {
+      flex: 1;
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 8px 4px 14px;
+      align-items: center;
+    }
+    .input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.92rem;
+      padding: 6px 0;
+      outline: none;
+    }
+    .input-action-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .input-action-btn.recording { background: var(--danger); color: white; animation: pulse 1s infinite; }
+    
+    .send-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: background 0.2s;
+    }
+    .send-btn:active { transform: scale(0.9); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand-section">
+      <img src="icon.png" alt="AI Icon" class="app-icon" onerror="this.src='https://i.ibb.co/6P6X5S9/ai-friend-icon.jpg'" />
+      <div class="brand-info">
+        <h1 id="friendTitle">AI বন্ধু</h1>
+        <span id="statusBadge" class="status-badge status-online">
+          <span class="dot"></span><span id="statusText">অনলাইন</span>
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnVoiceToggle" class="icon-btn" title="কথা বলা (TTS)" type="button">🔊</button>
+      <button id="btnThemeToggle" class="icon-btn" title="থিম পরিবর্তন" type="button">🌙</button>
+      <button id="btnSettingsToggle" class="icon-btn" title="সেটিংস" type="button">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Feature & Memory Utility Bar -->
+  <div class="utility-bar">
+    <div class="util-chip" id="chipMemory" title="বন্ধুর স্থায়ী স্মৃতি">🧠 স্মৃতি (০)</div>
+    <div class="util-chip" id="chipPersona" title="ব্যক্তিত্ব ও মুড">🎭 শান্ত ও বন্ধুসুলভ</div>
+    <div class="util-chip" id="chipClearChat" title="চ্যাট পরিষ্কার">🧹 চ্যাট মুছুন</div>
+    <div class="util-chip" id="chipExport" title="ডাটা ব্যাকআপ">📥 ব্যাকআপ</div>
+  </div>
+
+  <!-- Settings Drawer -->
+  <div id="drawerSettings" class="drawer">
+    <div class="drawer-title">
+      <span>⚙️ সেটিংস ও সংযোগ</span>
+      <span class="drawer-close" onclick="toggleDrawer('drawerSettings')">✕ বন্ধ</span>
+    </div>
+    <div class="form-group">
+      <label>AI বন্ধুর নাম</label>
+      <input id="cfgName" type="text" placeholder="যেমন: আরিয়ান, লুনা, মেঘলা" />
+    </div>
+    <div class="form-group">
+      <label>পার্সোনালিটি / চরিত্র</label>
+      <select id="cfgPersona">
+        <option value="বন্ধুসুলভ, আবেগপ্রবণ ও সহযোগী">❤️ বন্ধুসুলভ ও আবেগপ্রবণ</option>
+        <option value="জ্ঞানী, পড়াশোনায় সাহায্যকারী ও তথ্যসমৃদ্ধ">📚 স্টাডি ফ্রেন্ড / বিজ্ঞ</option>
+        <option value="মজার, রসাত্মক ও হাসিখুশি">😄 মজার ও হাসিখুশি</option>
+        <option value="শান্ত, গভীর চিন্তাশীল ও সহানুভূতিশীল">🧘 শান্ত ও সহানুভূতিশীল</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>ইন্টারনেট API লিংক (Endpoint URL)</label>
+      <input id="cfgUrl" type="url" placeholder="Gemini বা Custom API URL" />
+    </div>
+    <div class="form-group">
+      <label>API Key (১০০% ফোনে সেভ থাকবে)</label>
+      <input id="cfgKey" type="password" placeholder="আপনার API Key দিন" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveConfig()">💾 সংরক্ষণ</button>
+      <button class="btn btn-secondary" onclick="toggleDrawer('drawerSettings')">বাতিল</button>
+    </div>
+  </div>
+
+  <!-- Memory Drawer -->
+  <div id="drawerMemory" class="drawer">
+    <div class="drawer-title">
+      <span>🧠 AI বন্ধুর স্মৃতি (লোকাল মেমোরি)</span>
+      <span class="drawer-close" onclick="toggleDrawer('drawerMemory')">✕ বন্ধ</span>
+    </div>
+    <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px;">আপনার সম্পর্কে যা মনে রেখেছে:</p>
+    <div id="memoryList" style="max-height: 150px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); padding: 8px; border-radius: 6px; font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;">
+      <!-- Memories dynamically added -->
+    </div>
+    <div class="form-group" style="margin-top: 8px;">
+      <label>নতুন বিষয় মনে রাখতে বলুন:</label>
+      <input id="newMemoryInput" type="text" placeholder="যেমন: আমার জন্মদিন ১০ এপ্রিল" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="addNewMemory()">➕ যোগ করুন</button>
+      <button class="btn btn-danger" onclick="clearAllMemory()">🗑️ সব মুছুন</button>
+    </div>
+  </div>
+
+  <!-- Memory Saved Notification -->
+  <div class="memory-toast" id="memToast">
+    <span>🧠 নতুন তথ্য স্মৃতিতে জমা হয়েছে!</span>
+    <span style="cursor: pointer;" onclick="this.parentElement.style.display='none'">✕</span>
+  </div>
+
+  <!-- Chat Area -->
+  <main id="chat"></main>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-container">
+    <form id="chatForm" onsubmit="handleSend(event)">
+      <div class="input-row">
+        <button id="btnVoiceInput" class="input-action-btn" type="button" title="ভয়েস রেকর্ড">🎙️</button>
+        <div class="input-box">
+          <input id="prompt" type="text" placeholder="আপনার AI বন্ধুকে কিছু বলুন..." autocomplete="off" />
+          <button id="btnAudioOutputToggle" class="input-action-btn" type="button" title="অডিও স্পিকার">🔊</button>
+        </div>
+        <button class="send-btn" type="submit">✈️</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+    
+    // State
+    let config = {
+      name: "AI বন্ধু",
+      persona: "বন্ধুসুলভ, আবেগপ্রবণ ও সহযোগী",
+      endpoint: DEFAULT_ENDPOINT,
+      apiKey: "",
+      theme: "dark",
+      voiceInputActive: false,
+      voiceOutputActive: true,
+      onlineMode: true
+    };
+    
+    let history = [];
+    let memories = [];
+
+    // LocalStorage Keys
+    const KEY_CFG = "aif_pro_config";
+    const KEY_HIST = "aif_pro_history";
+    const KEY_MEM = "aif_pro_memories";
+
+    // Speech Recognition & Synthesis Setup
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.lang = 'bn-BD';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        document.getElementById("btnVoiceInput").classList.add("recording");
+        document.getElementById("prompt").placeholder = "শুনছি... কথা বলুন...";
+      };
+
+      recognition.onend = () => {
+        document.getElementById("btnVoiceInput").classList.remove("recording");
+        document.getElementById("prompt").placeholder = "আপনার AI বন্ধুকে কিছু বলুন...";
+      };
+
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById("prompt").value = text;
+      };
+
+      recognition.onerror = () => {
+        document.getElementById("btnVoiceInput").classList.remove("recording");
+      };
+    }
+
+    // Load Data
+    function init() {
+      const storedCfg = localStorage.getItem(KEY_CFG);
+      if (storedCfg) config = JSON.parse(storedCfg);
+
+      const storedHist = localStorage.getItem(KEY_HIST);
+      if (storedHist) history = JSON.parse(storedHist);
+
+      const storedMem = localStorage.getItem(KEY_MEM);
+      if (storedMem) memories = JSON.parse(storedMem);
+
+      applyTheme();
+      updateHeader();
+      updateStatusDisplay();
+      renderChat();
+      updateMemoryChip();
+
+      // Voice Input Setup
+      document.getElementById("btnVoiceInput").onclick = () => {
+        if (!recognition) {
+          alert("আপনার ফোনে ভয়েস ইনপুট সমর্থিত নয়।");
+          return;
+        }
+        try {
+          recognition.start();
+        } catch (e) {
+          recognition.stop();
+        }
+      };
+
+      // Voice Output Toggle
+      document.getElementById("btnVoiceToggle").onclick = toggleVoiceOutput;
+      document.getElementById("btnAudioOutputToggle").onclick = toggleVoiceOutput;
+
+      // Theme Toggle
+      document.getElementById("btnThemeToggle").onclick = () => {
+        config.theme = config.theme === "dark" ? "light" : "dark";
+        saveLocalConfig();
+        applyTheme();
+      };
+
+      // Drawer Toggles
+      document.getElementById("btnSettingsToggle").onclick = () => {
+        fillSettingsForm();
+        toggleDrawer("drawerSettings");
+      };
+      document.getElementById("chipMemory").onclick = () => {
+        renderMemoryList();
+        toggleDrawer("drawerMemory");
+      };
+      document.getElementById("chipPersona").onclick = () => {
+        fillSettingsForm();
+        toggleDrawer("drawerSettings");
+      };
+      document.getElementById("chipClearChat").onclick = clearChat;
+      document.getElementById("chipExport").onclick = exportData;
+
+      // Network online/offline listener
+      window.addEventListener('online', updateStatusDisplay);
+      window.addEventListener('offline', updateStatusDisplay);
+      document.getElementById("statusBadge").onclick = () => {
+        config.onlineMode = !config.onlineMode;
+        updateStatusDisplay();
+      };
+    }
+
+    function applyTheme() {
+      if (config.theme === "light") {
+        document.body.classList.add("light-theme");
+        document.getElementById("btnThemeToggle").textContent = "☀️";
+      } else {
+        document.body.classList.remove("light-theme");
+        document.getElementById("btnThemeToggle").textContent = "🌙";
+      }
+    }
+
+    function updateHeader() {
+      document.getElementById("friendTitle").textContent = config.name;
+      document.getElementById("chipPersona").textContent = `🎭 ${config.persona.substring(0, 10)}...`;
+      document.getElementById("btnAudioOutputToggle").textContent = config.voiceOutputActive ? "🔊" : "🔇";
+      document.getElementById("btnVoiceToggle").textContent = config.voiceOutputActive ? "🔊" : "🔇";
+      document.getElementById("btnVoiceToggle").classList.toggle("active", config.voiceOutputActive);
+    }
+
+    function updateStatusDisplay() {
+      const isOnline = navigator.onLine && config.onlineMode;
+      const badge = document.getElementById("statusBadge");
+      const txt = document.getElementById("statusText");
+      
+      if (isOnline) {
+        badge.className = "status-badge status-online";
+        txt.textContent = "অনলাইন";
+      } else {
+        badge.className = "status-badge status-offline";
+        txt.textContent = "অফলাইন";
+      }
+    }
+
+    function toggleVoiceOutput() {
+      config.voiceOutputActive = !config.voiceOutputActive;
+      saveLocalConfig();
+      updateHeader();
+    }
+
+    function toggleDrawer(id) {
+      const el = document.getElementById(id);
+      const isVisible = el.style.display === "block" || el.style.display === "flex";
+      // close all first
+      document.querySelectorAll(".drawer").forEach(d => d.style.display = "none");
+      if (!isVisible) el.style.display = "block";
+    }
+
+    function fillSettingsForm() {
+      document.getElementById("cfgName").value = config.name;
+      document.getElementById("cfgPersona").value = config.persona;
+      document.getElementById("cfgUrl").value = config.endpoint;
+      document.getElementById("cfgKey").value = config.apiKey || "";
+    }
+
+    function saveConfig() {
+      config.name = document.getElementById("cfgName").value.trim() || "AI বন্ধু";
+      config.persona = document.getElementById("cfgPersona").value;
+      config.endpoint = document.getElementById("cfgUrl").value.trim() || DEFAULT_ENDPOINT;
+      config.apiKey = document.getElementById("cfgKey").value.trim();
+      saveLocalConfig();
+      updateHeader();
+      toggleDrawer("drawerSettings");
+      addBubble("bot", `সেটিংস সফলভাবে সংরক্ষিত! আমি এখন থেকে ${config.name} হিসেবে কথা বলবো।`, false);
+    }
+
+    function saveLocalConfig() {
+      localStorage.setItem(KEY_CFG, JSON.stringify(config));
+    }
+
+    // Memory Logic
+    function updateMemoryChip() {
+      document.getElementById("chipMemory").textContent = `🧠 স্মৃতি (${memories.length})`;
+    }
+
+    function renderMemoryList() {
+      const list = document.getElementById("memoryList");
+      list.innerHTML = "";
+      if (memories.length === 0) {
+        list.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:10px;">কোনো স্মৃতি জমা নেই।</div>`;
+        return;
+      }
+      memories.forEach((mem, idx) => {
+        const item = document.createElement("div");
+        item.style = "display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:6px; border-radius:4px;";
+        item.innerHTML = `<span>📌 ${mem}</span><span style="color:var(--danger); cursor:pointer;" onclick="deleteMemory(${idx})">✕</span>`;
+        list.appendChild(item);
+      });
+    }
+
+    function addNewMemory() {
+      const inp = document.getElementById("newMemoryInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      memories.push(val);
+      localStorage.setItem(KEY_MEM, JSON.stringify(memories));
+      inp.value = "";
+      renderMemoryList();
+      updateMemoryChip();
+      showToast("স্মৃতিতে যোগ করা হলো: " + val);
+    }
+
+    function deleteMemory(idx) {
+      memories.splice(idx, 1);
+      localStorage.setItem(KEY_MEM, JSON.stringify(memories));
+      renderMemoryList();
+      updateMemoryChip();
+    }
+
+    function clearAllMemory() {
+      if (confirm("সব স্মৃতি মুছে ফেলবেন?")) {
+        memories = [];
+        localStorage.setItem(KEY_MEM, JSON.stringify(memories));
+        renderMemoryList();
+        updateMemoryChip();
+      }
+    }
+
+    function showToast(txt) {
+      const t = document.getElementById("memToast");
+      t.firstElementChild.textContent = txt;
+      t.style.display = "flex";
+      setTimeout(() => t.style.display = "none", 3500);
+    }
+
+    // Chat Logic
+    function renderChat() {
+      const chat = document.getElementById("chat");
+      chat.innerHTML = "";
+      if (history.length === 0) {
+        addBubble("bot", `হ্যালো! আমি আপনার AI বন্ধু, ${config.name}।\n\nআমি সবসময় আপনার পাশে আছি। আপনার যা কিছু জানতে ইচ্ছা করে বা শেয়ার করতে ইচ্ছা করে, বলতে পারেন!`, false);
+        return;
+      }
+      history.forEach(m => appendMessageToDOM(m.role, m.text, m.time));
+    }
+
+    function appendMessageToDOM(role, text, time) {
+      const chat = document.getElementById("chat");
+      const wrap = document.createElement("div");
+      wrap.className = `msg-wrap ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      
+      const timeSpan = document.createElement("span");
+      timeSpan.textContent = time;
+      meta.appendChild(timeSpan);
+
+      if (role === "bot") {
+        const speakBtn = document.createElement("button");
+        speakBtn.className = "tts-btn";
+        speakBtn.textContent = "🔊 শুনুন";
+        speakBtn.onclick = () => speak(text);
+        meta.appendChild(speakBtn);
+      }
+
+      wrap.appendChild(bubble);
+      wrap.appendChild(meta);
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addBubble(role, text, save = true) {
+      const time = new Date().toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" });
+      if (save) {
+        history.push({ role, text, time });
+        localStorage.setItem(KEY_HIST, JSON.stringify(history));
+      }
+      appendMessageToDOM(role, text, time);
+    }
+
+    function clearChat() {
+      if (confirm("পুরো চ্যাট পরিষ্কার করতে চান?")) {
+        history = [];
+        localStorage.setItem(KEY_HIST, JSON.stringify(history));
+        renderChat();
+      }
+    }
+
+    // TTS Voice
+    function speak(text) {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace(/[*#_`]/g, "");
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = "bn-BD";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Export / Backup
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ config, history, memories }));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `ai_friend_backup_${Date.now()}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      alert("আপনার ডাটা ব্যাকআপ ফাইলটি ডাউনলোড হয়েছে!");
+    }
+
+    // Handle Sending Message
+    async function handleSend(e) {
+      e.preventDefault();
+      const promptEl = document.getElementById("prompt");
+      const text = promptEl.value.trim();
+      if (!text) return;
+
+      promptEl.value = "";
+      addBubble("user", text);
+
+      // Typing Indicator
+      const chat = document.getElementById("chat");
+      const typingEl = document.createElement("div");
+      typingEl.className = "msg-wrap bot";
+      typingEl.innerHTML = `<div class="typing"><span class="dot-pulse"></span><span class="dot-pulse"></span><span class="dot-pulse"></span></div>`;
+      chat.appendChild(typingEl);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        const reply = await queryAI(text);
+        typingEl.remove();
+        addBubble("bot", reply);
+        if (config.voiceOutputActive) {
+          speak(reply);
+        }
+        
+        // Auto memory detection (Simple client-side heuristic)
+        checkAutoMemory(text, reply);
+
+      } catch (err) {
+        typingEl.remove();
+        addBubble("bot", `দুঃখিত, সংযোগে সমস্যা হয়েছে: ${err.message}`);
+      }
+    }
+
+    function checkAutoMemory(userText, replyText) {
+      // ব্যবহারকারী নিজের সম্পর্কে কিছু বললে তা মেমোরিতে নেয়ার চেষ্টা
+      const triggers = ["আমার নাম", "আমার বয়স", "আমি থাকি", "আমার প্রিয়", "আমার জন্মদিন", "আমি ভালোবাসি"];
+      for (const t of triggers) {
+        if (userText.includes(t) && userText.length < 50) {
+          if (!memories.includes(userText)) {
+            memories.push(userText);
+            localStorage.setItem(KEY_MEM, JSON.stringify(memories));
+            updateMemoryChip();
+            showToast("স্মৃতিতে রাখা হলো: " + userText);
+            break;
+          }
+        }
+      }
+    }
+
+    async function queryAI(userText) {
+      const isOnline = navigator.onLine && config.onlineMode;
+
+      // অফলাইন মোড
+      if (!isOnline) {
+        return `[অফলাইন মোড] আপনি বললেন: "${userText}"।\n\nআমি বর্তমানে অফলাইনে আছি। ইন্টারনেট সক্রিয় হলে আমি আরও বড় ও সঠিক তথ্য দিতে পারবো। আপনি যেকোনো সময় উপরে অফলাইন বাটন টিপে অনলাইন করতে পারেন!`;
+      }
+
+      if (!config.apiKey) {
+        return `আমি আপনার বন্ধু ${config.name}।\n\nকথা বলতে প্রস্তুত, তবে আমার সাথে ইন্টারনেট যুক্ত করার জন্য উপরে সেটিংস (⚙️) আইকনে ক্লিক করে আপনার API Key বসিয়ে দিন।`;
+      }
+
+      const memoryContext = memories.length > 0 ? `তোমার মনে রাখা ব্যবহারকারীর স্মৃতি: [${memories.join(", ")}]\n` : "";
+      const systemInstruction = `তুমি ব্যবহারকারীর একজন ঘনিষ্ঠ ও বিশ্বস্ত AI বন্ধু (${config.name})। তোমার পার্সোনালিটি: ${config.persona}।
+${memoryContext}
+ব্যবহারকারী যা বলবে বা প্রশ্ন করবে, তার সঠিক, আবেগপূর্ণ ও আন্তরিক উত্তর বাংলায় দেবে। তথ্যবহুল প্রশ্নের ক্ষেত্রে সঠিক ও নির্ভরযোগ্য উত্তর নিশ্চিত করবে। অবাস্তব বা অনুমান করা ভুল তথ্য দেবে না।`;
+
+      const url = `${config.endpoint}?key=${encodeURIComponent(config.apiKey)}`;
+
+      const payload = {
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        tools: [{ google_search: {} }],
+        contents: [
+          ...history.slice(-8).map(m => ({
+            role: m.role === "user" ? "user" : "model",
+            parts: [{ text: m.text }]
+          })),
+          { role: "user", parts: [{ text: userText }] }
+        ]
+      };
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw new Error(`সার্ভার রেসপন্স ভুল (${res.status})।`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts
+        ?.map(p => p.text)
+        .filter(Boolean)
+        .join("\n");
+
+      return text || "উত্তর দিতে পারলাম না, আবার চেষ্টা করুন।";
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
