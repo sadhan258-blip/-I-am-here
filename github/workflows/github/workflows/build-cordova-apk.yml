@@ -1,0 +1,50 @@
+name: 2. Cordova APK Build
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Cordova and Create Project
+        run: |
+          npm install -g cordova
+          cordova create cordova_app com.sadhan.aifriendcord "AIFriend"
+          cd cordova_app
+          if [ -f "../index.html" ]; then
+            cp ../index.html www/index.html
+          fi
+          if [ -f "../icon.png" ]; then
+            cp ../icon.png www/icon.png
+          fi
+          cordova platform add android
+          cordova build android --debug
+
+      - name: Upload Cordova APK
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-friend-cordova-apk
+          path: cordova_app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
