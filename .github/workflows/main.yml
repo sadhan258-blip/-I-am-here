@@ -24,6 +24,9 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Prepare web app and Capacitor Android project
         run: |
           mkdir -p www
@@ -32,6 +35,9 @@ jobs:
           fi
           if [ -f "icon.png" ] && [ ! -f "www/icon.png" ]; then
             cp icon.png www/icon.png
+          fi
+          if [ ! -f "www/index.html" ]; then
+            echo "<h1>AI Friend</h1><p>index.html not found in repo root.</p>" > www/index.html
           fi
 
           if [ ! -f "package.json" ]; then
@@ -66,10 +72,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ai-friend-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
